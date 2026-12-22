@@ -1,26 +1,41 @@
-# Employee Management System (Template)
-A starter template built with **React**, **TypeScript**, **Vite**, **Chakra UI v3**, **React Router DOM**, and **Supabase** (`@/*` path alias preconfigured).
+# Employee Management System
+
+A role-based **Employee Management System (EMS)** developed using **React, TypeScript, Vite, Chakra UI v3, React Router, and Supabase**. The system provides employee record management, user account management, role-based access control, and encrypted storage of employee phone numbers.
+
 ---
-Feel free to redesign the entire interface.
+
+## Group Members
+
+| # | Name |
+|---|---|
+| 1 | Badilla, Princess Jev |
+| 2 | Limpuasan, Mark Kenshane |
+| 3 | Limpuasan, Tj |
+| 4 | Maybanting, Lejay |
+| 5 | Valmoria, Heinz Kenneth |
+
 ---
 
 ## Available Paths
 
-| Path | Page / Behavior | File |
-| --- | --- | --- |
-| `/login` | Login page (standalone) | `src/pages/Authentication/Login.tsx` |
-| `/dashboard` | Dashboard page (with navbar) | `src/pages/Protected/Dashboard.tsx` |
-| `/employees` | Employees list & CRUD (with navbar) | `src/pages/Protected/Employees.tsx` |
-| `/users` | Users list & Add User (with navbar) | `src/pages/Protected/Users.tsx` |
-| `/` & `*` | Redirects to `/dashboard` | `src/routes/Router.tsx` |
+| Path | Page / Behavior |
+|---|---|
+| `/login` | Login page for system users |
+| `/dashboard` | Dashboard for authenticated users |
+| `/employees` | Employee records management |
+| `/users` | System Users management; administrators only |
+| `/setup-account` | Account setup through an invitation link |
+| `/` | Redirects to the appropriate application page |
 
 ---
 
-## 1. Clone & Install
+## 1. Clone and Install
+
+Clone the repository and install the project dependencies.
 
 ```bash
 git clone <repository-url>
-cd "Employee Management System"
+cd employee-management-system
 npm install
 ```
 
@@ -30,198 +45,305 @@ Start the development server:
 npm run dev
 ```
 
+To create a production build:
+
+```bash
+npm run build
+```
+
 ---
 
-## 2. Set Up Supabase & Get Your API Keys
+## 2. Set Up Supabase and Get Your API Keys
 
-1. Go to [Supabase](https://supabase.com/) and create a new project.
-2. In your project dashboard, open **Project Settings** (gear icon) → **API**.
-3. Copy the following values (you'll paste this on ".env" file):
-   - **Project URL** → used for `VITE_SUPABASE_URL`
-   - **anon / public** API key → used for `VITE_SUPABASE_ANON_KEY`
+1. Create a project at [Supabase](https://supabase.com/).
+2. Open **Project Settings → API**.
+3. Copy the following credentials:
+   - **Project URL** — used for `VITE_SUPABASE_URL`.
+   - **Anon / Publishable Key** — used for `VITE_SUPABASE_ANON_KEY`.
+
+> Never place the Supabase `service_role` key in the frontend application. It must only be used in a secure server-side environment, such as a Supabase Edge Function.
+
+---
 
 ## 3. Configure `.env`
 
-Create a `.env` file in the project root (never commit `.env` to GitHub — it is already listed in `.gitignore`):
+Create a `.env` file in the root directory of the project.
 
 ```env
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-public-key
 ```
 
----
-
-### Create the `ems-employees` Table
-
-Open the **SQL Editor** in Supabase and run:
-
-```sql
-create table if not exists public."ems-employees" (
-    id uuid primary key default gen_random_uuid(),
-    f_name text not null,
-    m_name text default '',
-    l_name text not null,
-    ext_name text default '',
-    email text not null,
-    phone text not null,
-    created_at timestamptz not null default now()
-);
-
-alter table public."ems-employees" enable row level security;
-
-create policy "Allow public read on ems-employees"
-    on public."ems-employees" for select
-    to anon, authenticated
-    using (true);
-
-create policy "Allow public insert on ems-employees"
-    on public."ems-employees" for insert
-    to anon, authenticated
-    with check (true);
-
-create policy "Allow public update on ems-employees"
-    on public."ems-employees" for update
-    to anon, authenticated
-    using (true)
-    with check (true);
-
-create policy "Allow public delete on ems-employees"
-    on public."ems-employees" for delete
-    to anon, authenticated
-    using (true);
-
-notify pgrst, 'reload schema';
-```
-
-### Create the `ems-users` Table
-
-```sql
-create table if not exists public."ems-users" (
-    id uuid primary key default gen_random_uuid(),
-    full_name text not null,
-    email text not null unique,
-    is_admin boolean not null default false,
-    created_at timestamptz not null default now()
-);
-
-alter table public."ems-users" enable row level security;
-
-create policy "Allow public read on ems-users"
-    on public."ems-users" for select
-    to anon, authenticated
-    using (true);
-
-create policy "Allow public insert on ems-users"
-    on public."ems-users" for insert
-    to anon, authenticated
-    with check (true);
-
-create policy "Allow public update on ems-users"
-    on public."ems-users" for update
-    to anon, authenticated
-    using (true)
-    with check (true);
-
-create policy "Allow public delete on ems-users"
-    on public."ems-users" for delete
-    to anon, authenticated
-    using (true);
-
-notify pgrst, 'reload schema';
-```
-
-### Seed Sample Data (Optional)
-
-```sql
-insert into public."ems-employees" (f_name, m_name, l_name, ext_name, email, phone) values
-    ('Juan', 'Santos', 'Dela Cruz', 'Jr.', 'juan.delacruz@company.com', '09171234567'),
-    ('Maria', 'Luna', 'Reyes', '', 'maria.reyes@company.com', '09182345678'),
-    ('Carlos', '', 'Mendoza', '', 'carlos.mendoza@company.com', '09193456789'),
-    ('Angela', 'Villanueva', 'Bautista', 'III', 'angela.bautista@company.com', '09204567890'),
-    ('Mark Anthony', 'Ramos', 'Garcia', '', 'mark.garcia@company.com', '09215678901');
-```
+Make sure `.env` is included in `.gitignore` and is never committed to GitHub.
 
 ---
 
-## 4. Push to Your Own GitHub Account
+## 4. Database Configuration
 
-1. Create a new empty repository on [GitHub](https://github.com/new) (do **not** initialize with a README).
-2. In your project folder, run:
+The system uses Supabase PostgreSQL as its database.
+
+### `ems-employees` Table
+
+Stores employee information.
+
+| Column | Description |
+|---|---|
+| `id` | Unique employee identifier |
+| `f_name` | Employee first name |
+| `m_name` | Employee middle name |
+| `l_name` | Employee last name |
+| `ext_name` | Name extension, if applicable |
+| `email` | Employee email address |
+| `phone` | Employee phone number, stored in encrypted form |
+| `created_at` | Date and time the record was created |
+
+### `ems-users` Table
+
+Stores application user profiles and their access roles.
+
+| Column | Description |
+|---|---|
+| `id` | User ID associated with Supabase Authentication |
+| `full_name` | Full name of the system user |
+| `email` | User email address |
+| `is_admin` | Determines whether the user has administrator privileges |
+| `created_at` | Date and time the profile was created |
+
+### Row Level Security (RLS)
+
+Row Level Security is enabled on the database tables to restrict access based on the authenticated user's role.
+
+The implemented database security includes:
+
+- Administrators are authorized to manage employee records.
+- Only administrators are authorized to manage system user profiles and roles.
+- Regular users cannot grant themselves administrator privileges.
+- Users can access their own account profile, while administrators can access user profiles for management.
+- Database policies provide an additional security layer beyond frontend route restrictions.
+
+The database policies must be configured in Supabase before using the application. Do not use unrestricted public policies such as `USING (true)` for employee or user records.
+
+---
+
+## 5. Supabase Edge Functions Configuration
+
+The application uses Supabase Edge Functions for sensitive operations that should not be performed using privileged credentials in the browser.
+
+### Required Server-Side Secrets
+
+Configure the required secrets in the Supabase project:
+
+| Secret | Purpose |
+|---|---|
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_ANON_KEY` | Supabase public API key used by the function |
+| `SUPABASE_SERVICE_ROLE_KEY` | Privileged server-side database operations |
+| `APP_URL` | Application URL used when generating account setup links |
+
+> Keep the service role key private. Never add it to the frontend `.env` file or expose it in client-side code.
+
+### Deploy the User Management Function
+
+The `user-management` Edge Function handles administrative user operations.
 
 ```bash
-git init
+npx supabase functions deploy user-management
+```
+
+The function supports the following operations:
+
+- Creating system user profiles.
+- Generating account setup invitation links.
+- Updating user access roles.
+- Verifying that the requesting user is authenticated.
+- Checking that the requesting user has administrator privileges.
+- Preventing administrators from changing their own role through the role update operation.
+- Preventing the removal of the last administrator.
+
+### Phone Number Encryption
+
+The application uses **AES-GCM encryption through Supabase Edge Functions** to protect employee phone numbers.
+
+The encryption and decryption operations are handled outside the frontend application. The encryption key is kept server-side rather than being included in the browser bundle.
+
+This protects stored phone numbers from being directly readable in the database.
+
+---
+
+## Tasks — Part 1: Technical Implementation
+
+| Task | How it is done | Main Files / Components |
+|---|---|---|
+| **1. Setup Authentication** | Supabase Authentication is used for user login and session management. Protected application pages require an authenticated session. | Supabase client and authentication-related components |
+| **2. Role-Based Access** | The system distinguishes between Administrator and Employee roles. Administrator-only pages and operations are protected by application checks and database policies. | `src/pages/Users.tsx`, `src/hooks/useUsers.ts`, database RLS policies |
+| **3. Encrypt `phone` Field** | AES-GCM encryption and decryption are handled through Supabase Edge Functions instead of exposing encryption keys in frontend code. | Supabase phone-encryption Edge Function |
+| **4. Employee Form Input Validation** | Employee form inputs are checked before submission, including required information and email and phone formats. | Employee form components and validation logic |
+| **5. System User Management** | Administrators can create system users and generate account setup links. | `src/hooks/useUsers.ts`, `supabase/functions/user-management/index.ts` |
+| **6. Edit User Role** | Administrators can update a system user's role through the Edit Role dialog. The Edge Function validates the administrator's permission before applying the change. | `src/components/dialogs/EditUserRoleDialog.tsx`, `src/components/Users/UserTable.tsx`, `src/pages/Users.tsx` |
+| **7. Database Security** | RLS policies restrict database operations according to the authenticated user's permissions. | Supabase PostgreSQL policies |
+
+### Main Application Features
+
+- Employee record management.
+- Employee information forms.
+- Administrator and Employee account roles.
+- System Users page for administrators.
+- Add User functionality.
+- Edit User Role functionality.
+- Account setup invitation links.
+- Supabase authentication and session handling.
+- Server-side phone number encryption and decryption.
+- Database access restrictions through RLS.
+
+---
+
+## Tasks — Part 2: Qualitative Risk Assessment Plan
+
+The complete risk assessment is documented in **[RISK_ASSESSMENT.md](RISK_ASSESSMENT.md)**.
+
+It covers:
+
+- Context and system asset identification.
+- Threat and vulnerability analysis.
+- A 5×5 Likelihood–Impact risk matrix.
+- Risk scoring and prioritization.
+- Existing security controls.
+- Residual risks and mitigation strategies.
+- Justification of risk ratings and recommended actions.
+
+**No custom columns were added to `ems-employees`.**
+
+### Risk Rating and Action Thresholds
+
+| Risk Score | Rating | Recommended Action |
+|---|---|---|
+| 1–4 | Low | Accept and monitor |
+| 5–9 | Medium | Monitor and improve controls |
+| 10–15 | High | Prioritize mitigation |
+| 16–25 | Critical | Address immediately |
+
+### Risk Assessment Summary
+
+| Asset & Threat Scenario | Likelihood | Impact | Score | Rating & Action |
+|---|---:|---:|---:|---|
+| R01 — Unauthorized access to employee information | 3 | 5 | 15 | High — Strengthen access restrictions |
+| R02 — Compromised administrator account | 3 | 5 | 15 | High — Protect administrator accounts |
+| R03 — Incorrect database RLS policies | 3 | 5 | 15 | High — Review and test database policies |
+| R04 — Exposure of server-side secrets | 2 | 5 | 10 | High — Secure environment secrets |
+| R05 — Misuse of privileged Edge Functions | 3 | 5 | 15 | High — Validate authorization server-side |
+| R06 — Misuse of account setup links | 3 | 4 | 12 | High — Review invitation expiration and access |
+| R07 — Invalid or unexpected form input | 3 | 4 | 12 | High — Strengthen input validation |
+| R08 — Excessive API requests | 3 | 3 | 9 | Medium — Monitor usage and requests |
+| R09 — Database recovery failure | 3 | 4 | 12 | High — Establish a backup and recovery procedure |
+| R10 — Unauthorized user role modification | 3 | 5 | 15 | High — Restrict role updates to administrators |
+| R11 — Phone encryption or decryption failure | 2 | 4 | 8 | Medium — Verify encryption operations |
+| R12 — Application hosting downtime | 3 | 3 | 9 | Medium — Monitor deployment availability |
+
+The scores represent the identified risks and should be reviewed as the system's security controls and deployment environment change. See `RISK_ASSESSMENT.md` for the detailed explanations and mitigation plan.
+
+---
+
+## Testing
+
+The following checks reflect the progress confirmed during development. Items not yet fully verified are identified accordingly.
+
+| Check | Result |
+|---|---|
+| `npm run build` | Passed |
+| Administrator dashboard | Manually tested |
+| Supabase connection | Configured |
+| Employee data encryption | Encryption implementation and database records checked |
+| User Management Edge Function | Deployed; runtime verification should be confirmed |
+| Edit User Role | Implemented; final successful runtime test should be confirmed |
+| Employee phone validation edge cases | Additional verification required |
+| Production deployment | Not yet confirmed |
+
+### Security and Functionality Checks
+
+The development process included:
+
+- Checking database access restrictions.
+- Configuring RLS policies for employee and user tables.
+- Verifying phone encryption implementation.
+- Protecting privileged operations through Supabase Edge Functions.
+- Checking administrator authorization before user management operations.
+- Preventing an administrator from removing their own administrator role through the role update operation.
+- Building the application to check for compilation errors.
+
+**Note:** A successful production build does not automatically confirm that every application feature, database policy, or Edge Function works correctly at runtime. Complete the remaining manual checks before considering the system fully verified.
+
+---
+
+## Deploy on Render (Static Site)
+
+1. Open [Render](https://render.com/).
+2. Select **New + → Static Site**.
+3. Connect your GitHub repository.
+4. Configure the build settings:
+
+| Setting | Value |
+|---|---|
+| Build Command | `npm install && npm run build` |
+| Publish Directory | `dist` |
+
+5. Under **Environment**, add:
+
+```env
+VITE_SUPABASE_URL=your-supabase-project-url
+VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+```
+
+6. Deploy the static site.
+
+### Add Redirect / Rewrite Rule
+
+Because the application uses React Router, configure a rewrite rule for direct page access and refreshes.
+
+Under **Manage → Redirects/Rewrites**, add:
+
+| Setting | Value |
+|---|---|
+| Source | `/*` |
+| Destination | `/index.html` |
+| Action | `Rewrite` |
+
+Save the rule after configuring it.
+
+---
+
+## Push to Your Own GitHub Account
+
+To publish the project to your own GitHub repository:
+
+1. Create a repository on [GitHub](https://github.com/new).
+2. Open the project folder in VS Code.
+3. Open the integrated terminal.
+4. Check the configured remote:
+
+```bash
+git remote -v
+```
+
+5. Add or update your repository remote as needed:
+
+```bash
+git remote add origin https://github.com/<your-username>/<your-repository>.git
+```
+
+6. Commit and push your changes:
+
+```bash
 git add .
-git commit -m "Initial commit"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<your-repo>.git
+git commit -m "Complete Employee Management System"
 git push -u origin main
 ```
 
----
+If your current working branch is not `main`, push the correct branch name instead.
 
-## 5. Tasks
-
-### Part 1: Technical Implementation (20%)
-
-- **1. Setup Authentication** — Implement user authentication (login/logout and protected routes).
-- **2. Role-Based Access** — Allow `admin` users to view all columns on the Employees page (hide `email` and `phone` for non-admin users), and restrict the **Users** page so only `admin` users can see and access it.
-- **3. Encrypt `phone` Field** — Encrypt the `phone` value before saving or updating it in the database.
-- **4. Employee Form Input Validation** — Apply proper input validation on the employee Add/Update form if needed.
-
-### Part 2: Qualitative Risk Assessment Plan (20%)
-
-- **1. Qualitative Risk Assessment Plan (5×5 Likelihood–Impact Matrix)** — Document a Qualitative Risk Assessment Plan for the Employee Management System (in a `RISK_ASSESSMENT.md` file or report) covering:
-  > **Note:** You are free to add new columns to `ems-employees` (e.g., `department`, `position`, `salary`, `address`), as long as every added column is also included and assessed in your Qualitative Risk Assessment Plan.
-  1. **Context & Asset Identification:** Inventory key assets (`ems-employees` table, `email` and `phone` SPI fields, any custom columns you added, Login/Authentication flow, Supabase REST API).
-  2. **Threat & Vulnerability Analysis:** Pair each asset with realistic threats and vulnerabilities (e.g., unauthorized access to `email`/`phone`, unencrypted `phone` stored in DB, unvalidated form inputs, missing API rate limiting).
-  3. **5×5 Risk Scoring & Prioritization:** Score each scenario using **Likelihood (1–5)** × **Impact (1–5)** = **Score (1–25)** and classify by **Rating & Action Threshold** (`Low: 1–4`, `Medium: 5–9`, `High: 10–15`, `Critical: 16–25`).
-  4. **Justification & Defense:** Provide a brief explanation of *why* you created this Qualitative Risk Assessment Plan and *why* you assigned those Likelihood and Impact ratings—be ready to defend your scoring, prioritization, and chosen controls for the Employee Management System.
-
-  | Asset & Threat Scenario | Likelihood (1–5) | Impact (1–5) | Score (L × I) | Rating & Action | Justification / Rationale |
-  | --- | --- | --- | --- | --- | --- |
-  | Example: `ems-employees` — Unencrypted `phone` exposed | 3 (Possible) | 4 (Major) | 12 | High — Fix within 30 days | Phone numbers are SPI; exposure risks privacy breach, so encrypting `phone` and restricting non-admin access is prioritized. |
+Before pushing, make sure that `.env` and other private credentials are not included in the commit.
 
 ---
 
-## 6. Deploy on Render (Static Site)
+## Project Objective
 
-1. Go to [Render](https://render.com/) (create account using your github if you don't have account) and click **New +** → **Static Site**.
-2. Connect your GitHub repository.
-3. Configure the build settings:
-   - **Build Command:** `npm install && npm run build`
-   - **Publish Directory:** `dist`
-4. Open **Environment** (under Manage) and add your `.env` variables:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-5. Click **Deploy Static Site**.
-
-### Add Redirect / Rewrite Rule (Required for React Router)
-
-Because this is a Single Page Application (SPA), direct visits or page refreshes on routes like `/dashboard` or `/employees` need to be rewritten to `/index.html`:
-
-1. In your Render Static Site dashboard, go to **Manage → Redirects/Rewrites**.
-2. Click **+ Add Rule** and set:
-   - **Source:** `/*`
-   - **Destination:** `/index.html`
-   - **Action:** `Rewrite`
-3. Click **Save Changes**.
-
----
-
-## 7. Grading Rubric (40 Points Total)
-
-### Part 1: Technical Implementation (Tasks 1–4) — 20 Points
-
-| Criteria | Max | Excellent | Satisfactory | Needs Improvement | Missing |
-| --- | --- | --- | --- | --- | --- |
-| **1. Setup Authentication** | 5 pts | **5** — Login/logout and protected routes work cleanly without bypasses. | **3** — Login/logout works, but protected route redirects have minor gaps. | **1** — Partial login UI only or broken session handling. | **0** — Not implemented. |
-| **2. Role-Based Access** | 5 pts | **5** — `admin` sees all columns and **Users** page; non-admin hides `email`/`phone` and cannot access **Users**. | **3** — Works on Employees or Users page, but not both. | **1** — UI hides elements inconsistently or routes remain accessible. | **0** — Not implemented. |
-| **3. Encrypt `phone` Field** | 5 pts | **5** — `phone` is encrypted before both insert and update in the database. | **3** — Encrypted on insert or update, but not both. | **1** — Weak/incomplete encoding or not persisted to DB. | **0** — Stored in plaintext. |
-| **4. Employee Form Input Validation** | 5 pts | **5** — Form validates required fields and formats cleanly with clear user feedback. | **3** — Basic validation works, but edge cases or feedback are incomplete. | **1** — Minimal HTML/browser validation only. | **0** — No validation. |
-
-### Part 2: Qualitative Risk Assessment Plan (Task 1) — 20 Points
-
-| Criteria | Max | Excellent | Satisfactory | Needs Improvement | Missing |
-| --- | --- | --- | --- | --- | --- |
-| **1. 5×5 Matrix, Assets & Threats** | 10 pts | **10** — Complete asset inventory (including any custom columns added), realistic threats/vulnerabilities, accurate `L × I` scores, and proper action thresholds. | **6** — Most assets and threats covered, but some custom columns, scores, or thresholds are incomplete. | **3** — Incomplete matrix, missing assets/custom columns, or incorrect `L × I` scoring. | **0** — Not submitted. |
-| **2. Justification & Defense** | 10 pts | **10** — Clear, well-reasoned explanation of *why* the plan and ratings were chosen; confidently defends prioritization and controls. | **6** — Basic explanation provided, but reasoning for specific scores or priorities is surface-level. | **3** — Minimal explanation or unable to defend Likelihood/Impact ratings. | **0** — Missing or no defense. |
+The Employee Management System aims to provide a centralized platform for managing employee information and system users while applying authentication, role-based authorization, database security, and encryption to protect sensitive employee data.
