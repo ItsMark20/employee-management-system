@@ -8,6 +8,7 @@ import {
     Text,
     VStack,
 } from '@chakra-ui/react'
+
 import {
     LuPencil,
     LuTrash2,
@@ -20,14 +21,18 @@ import { EMPLOYEE_FIELDS, type Employee } from '@/types/employee'
 
 interface EmployeeTableProps {
     employees: Employee[]
-    canManage: boolean
+    loading?: boolean
+    canEdit: boolean
+    canDelete: boolean
     onEdit: (employee: Employee) => void
     onDelete: (id: string) => void | Promise<void>
 }
 
 export default function EmployeeTable({
     employees,
-    canManage,
+    loading = false,
+    canEdit,
+    canDelete,
     onEdit,
     onDelete,
 }: EmployeeTableProps) {
@@ -49,11 +54,27 @@ export default function EmployeeTable({
         })
     }
 
-    const visibleFields = canManage
+    const visibleFields = canDelete
         ? EMPLOYEE_FIELDS
         : EMPLOYEE_FIELDS.filter(
             (field) => field.key !== 'email' && field.key !== 'phone'
         )
+
+    if (loading) {
+        return (
+            <VStack
+                w="100%"
+                py="4rem"
+                gap="1rem"
+                align="center"
+                justify="center"
+            >
+                <Text color="#DDAF9F" fontSize="sm">
+                    Loading employee records...
+                </Text>
+            </VStack>
+        )
+    }
 
     if (employees.length === 0) {
         return (
@@ -125,7 +146,7 @@ export default function EmployeeTable({
                             </Table.ColumnHeader>
                         ))}
 
-                        {canManage && (
+                        {(canEdit || canDelete) && (
                             <Table.ColumnHeader
                                 py="4"
                                 px="4"
@@ -162,7 +183,7 @@ export default function EmployeeTable({
                                     whiteSpace="nowrap"
                                     borderColor="#594149"
                                 >
-                                    {col.key === 'phone' && canManage ? (
+                                    {col.key === 'phone' && canDelete ? (
                                         <HStack gap="2">
                                             <Text
                                                 fontFamily="mono"
@@ -212,7 +233,7 @@ export default function EmployeeTable({
                                 </Table.Cell>
                             ))}
 
-                            {canManage && (
+                            {(canEdit || canDelete) && (
                                 <Table.Cell
                                     py="3"
                                     px="4"
@@ -221,39 +242,43 @@ export default function EmployeeTable({
                                     borderColor="#594149"
                                 >
                                     <HStack justify="flex-end" gap="2">
-                                        <Button
-                                            size="xs"
-                                            variant="outline"
-                                            color="#DDAF9F"
-                                            borderColor="#713343"
-                                            _hover={{
-                                                bg: '#713343',
-                                                color: '#F8EDE5',
-                                                borderColor: '#DDAF9F',
-                                            }}
-                                            transition="all 0.2s ease"
-                                            onClick={() => onEdit(emp)}
-                                        >
-                                            <LuPencil />
-                                            Update
-                                        </Button>
+                                        {canEdit && (
+                                            <Button
+                                                size="xs"
+                                                variant="outline"
+                                                color="#DDAF9F"
+                                                borderColor="#713343"
+                                                _hover={{
+                                                    bg: '#713343',
+                                                    color: '#F8EDE5',
+                                                    borderColor: '#DDAF9F',
+                                                }}
+                                                transition="all 0.2s ease"
+                                                onClick={() => onEdit(emp)}
+                                            >
+                                                <LuPencil />
+                                                Update
+                                            </Button>
+                                        )}
 
-                                        <Button
-                                            size="xs"
-                                            variant="outline"
-                                            color="#E3A3A3"
-                                            borderColor="#75434B"
-                                            _hover={{
-                                                bg: '#713343',
-                                                color: '#F8EDE5',
-                                                borderColor: '#E3A3A3',
-                                            }}
-                                            transition="all 0.2s ease"
-                                            onClick={() => onDelete(emp.id)}
-                                        >
-                                            <LuTrash2 />
-                                            Delete
-                                        </Button>
+                                        {canDelete && (
+                                            <Button
+                                                size="xs"
+                                                variant="outline"
+                                                color="#E3A3A3"
+                                                borderColor="#75434B"
+                                                _hover={{
+                                                    bg: '#713343',
+                                                    color: '#F8EDE5',
+                                                    borderColor: '#E3A3A3',
+                                                }}
+                                                transition="all 0.2s ease"
+                                                onClick={() => onDelete(emp.id)}
+                                            >
+                                                <LuTrash2 />
+                                                Delete
+                                            </Button>
+                                        )}
                                     </HStack>
                                 </Table.Cell>
                             )}

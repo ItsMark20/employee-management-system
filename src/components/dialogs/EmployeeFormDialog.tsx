@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type FormEvent } from 'react'
 import {
     Button,
@@ -9,6 +10,8 @@ import {
     SimpleGrid,
     Text,
 } from '@chakra-ui/react'
+
+import { useAuth } from '@/contexts/AuthContext'
 
 import {
     EMPTY_EMPLOYEE_FORM,
@@ -30,6 +33,15 @@ export default function EmployeeFormDialog({
     onClose,
     onSubmit,
 }: EmployeeFormDialogProps) {
+    const { profile } = useAuth()
+    const isAdmin = profile?.is_admin === true
+
+    const visibleFields = EMPLOYEE_FIELDS.filter(
+        (field) =>
+            isAdmin ||
+            (field.key !== 'email' && field.key !== 'phone')
+    )
+
     const [values, setValues] = useState<EmployeeFormValues>({
         ...EMPTY_EMPLOYEE_FORM,
     })
@@ -73,19 +85,21 @@ export default function EmployeeFormDialog({
             errors.l_name = 'Last name is required.'
         }
 
-        if (!values.email.trim()) {
-            errors.email = 'Email address is required.'
-        } else if (
-            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())
-        ) {
-            errors.email = 'Please enter a valid email address.'
-        }
+        if (isAdmin) {
+            if (!values.email.trim()) {
+                errors.email = 'Email address is required.'
+            } else if (
+                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())
+            ) {
+                errors.email = 'Please enter a valid email address.'
+            }
 
-        if (!values.phone.trim()) {
-            errors.phone = 'Phone number is required.'
-        } else if (!/^09\d{9}$/.test(values.phone.trim())) {
-            errors.phone =
-                'Phone number must be exactly 11 digits and start with 09.'
+            if (!values.phone.trim()) {
+                errors.phone = 'Phone number is required.'
+            } else if (!/^09\d{9}$/.test(values.phone.trim())) {
+                errors.phone =
+                    'Phone number must be exactly 11 digits and start with 09.'
+            }
         }
 
         setValidationErrors(errors)
@@ -171,7 +185,7 @@ export default function EmployeeFormDialog({
                                     columns={{ base: 1, md: 2 }}
                                     gap="4"
                                 >
-                                    {EMPLOYEE_FIELDS.map((field) => (
+                                    {visibleFields.map((field) => (
                                         <Field.Root
                                             key={field.key}
                                             required={field.required}

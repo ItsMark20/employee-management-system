@@ -98,6 +98,7 @@ async function decryptPhone(value: string): Promise<string> {
     return decoder.decode(decrypted)
 }
 
+// ADMIN VALIDATION
 function validateEmployee(values: Record<string, unknown>) {
     const requiredFields = ['f_name', 'l_name', 'email', 'phone']
 
@@ -112,9 +113,16 @@ function validateEmployee(values: Record<string, unknown>) {
 
     if (
         typeof values.email !== 'string' ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())
     ) {
         throw new Error('Please provide a valid email address.')
+    }
+
+    if (
+        typeof values.phone !== 'string' ||
+        !/^09\d{9}$/.test(values.phone.trim())
+    ) {
+        throw new Error('Please provide a valid phone number.')
     }
 
     const allowedFields = [
@@ -124,6 +132,38 @@ function validateEmployee(values: Record<string, unknown>) {
         'ext_name',
         'email',
         'phone',
+    ]
+
+    const result: Record<string, string> = {}
+
+    for (const field of allowedFields) {
+        const value = values[field]
+
+        result[field] =
+            typeof value === 'string' ? value.trim() : ''
+    }
+
+    return result
+}
+
+// REGULAR USER VALIDATION
+function validateEmployeeNames(values: Record<string, unknown>) {
+    const requiredFields = ['f_name', 'l_name']
+
+    for (const field of requiredFields) {
+        if (
+            typeof values[field] !== 'string' ||
+            !values[field].trim()
+        ) {
+            throw new Error(`${field} is required.`)
+        }
+    }
+
+    const allowedFields = [
+        'f_name',
+        'm_name',
+        'l_name',
+        'ext_name',
     ]
 
     const result: Record<string, string> = {}
@@ -212,9 +252,7 @@ async function main(req: Request): Promise<Response> {
                 .eq('id', user.id)
                 .maybeSingle()
 
-        if (profileError) {
-            throw profileError
-        }
+        if (profileError) throw profileError
 
         if (!profile) {
             return jsonResponse(
@@ -273,16 +311,65 @@ async function main(req: Request): Promise<Response> {
             })
         }
 
-        // ADMIN-ONLY ACTIONS
-        if (!isAdmin) {
-            return jsonResponse(
-                { error: 'Administrator access required.' },
-                403
-            )
+        // DELETE EMPLOYEE - ADMIN ONLY
+        if (action === 'delete') {
+            if (!isAdmin) {
+                return jsonResponse(
+                    { error: 'Administrator access required to delete employees.' },
+                    403
+                )
+            }
+
+            const id = body.id
+
+            if (typeof id !== 'string' || !id) {
+                throw new Error('Employee ID is required.')
+            }
+
+            const { data, error } = await adminClient
+                .from('ems-employees')
+                .delete()
+                .eq('id', id)
+                .select('id')
+                .maybeSingle()
+
+            if (error) throw error
+
+            if (!data) {
+                return jsonResponse(
+                    { error: 'Employee not found.' },
+                    404
+                )
+            }
+
+            return jsonResponse({ success: true })
         }
 
         // CREATE EMPLOYEE
         if (action === 'create') {
+            if (!isAdmin) {
+                // Regular Users can only submit employee names.
+                const values = validateEmployeeNames(
+                    body.values ?? {}
+                )
+
+                const { data, error } = await adminClient
+                    .from('ems-employees')
+                    .insert(values)
+                    .select(
+                        'id, f_name, m_name, l_name, ext_name, created_at'
+                    )
+                    .single()
+
+                if (error) throw error
+
+                return jsonResponse({
+                    employee: data,
+                    isAdmin: false,
+                })
+            }
+
+            // Admins can submit complete employee information.
             const values = validateEmployee(body.values ?? {})
             const encryptedPhone = await encryptPhone(values.phone)
 
@@ -302,10 +389,16 @@ async function main(req: Request): Promise<Response> {
 
             return jsonResponse({
                 employee: {
-                    ...data,
+                    id: data.id,
+                    f_name: data.f_name,
+                    m_name: data.m_name,
+                    l_name: data.l_name,
+                    ext_name: data.ext_name,
+                    email: data.email,
                     phone: values.phone,
-                    phone_encrypted: undefined,
+                    created_at: data.created_at,
                 },
+                isAdmin: true,
             })
         }
 
@@ -317,6 +410,37 @@ async function main(req: Request): Promise<Response> {
                 throw new Error('Employee ID is required.')
             }
 
+            if (!isAdmin) {
+                // Regular Users can only update employee names.
+                const values = validateEmployeeNames(
+                    body.values ?? {}
+                )
+
+                const { data, error } = await adminClient
+                    .from('ems-employees')
+                    .update(values)
+                    .eq('id', id)
+                    .select(
+                        'id, f_name, m_name, l_name, ext_name, created_at'
+                    )
+                    .maybeSingle()
+
+                if (error) throw error
+
+                if (!data) {
+                    return jsonResponse(
+                        { error: 'Employee not found.' },
+                        404
+                    )
+                }
+
+                return jsonResponse({
+                    employee: data,
+                    isAdmin: false,
+                })
+            }
+
+            // Admins can update all employee information.
             const values = validateEmployee(body.values ?? {})
             const encryptedPhone = await encryptPhone(values.phone)
 
@@ -347,34 +471,8 @@ async function main(req: Request): Promise<Response> {
                     ...data,
                     phone: values.phone,
                 },
+                isAdmin: true,
             })
-        }
-
-        // DELETE EMPLOYEE
-        if (action === 'delete') {
-            const id = body.id
-
-            if (typeof id !== 'string' || !id) {
-                throw new Error('Employee ID is required.')
-            }
-
-            const { data, error } = await adminClient
-                .from('ems-employees')
-                .delete()
-                .eq('id', id)
-                .select('id')
-                .maybeSingle()
-
-            if (error) throw error
-
-            if (!data) {
-                return jsonResponse(
-                    { error: 'Employee not found.' },
-                    404
-                )
-            }
-
-            return jsonResponse({ success: true })
         }
 
         return jsonResponse(
@@ -386,7 +484,11 @@ async function main(req: Request): Promise<Response> {
         console.error('Employee management error:', error)
 
         return jsonResponse(
-            { error: 'An unexpected server error occurred.' },
+            {
+                error: error instanceof Error
+                    ? error.message
+                    : 'An unexpected server error occurred.',
+            },
             500
         )
     }

@@ -18,7 +18,6 @@ import {
     LuArrowUpRight,
 } from 'react-icons/lu'
 
-import { useAuth } from '@/contexts/AuthContext'
 import { useEmployees } from '@/hooks/useEmployees'
 
 import type {
@@ -30,10 +29,10 @@ import EmployeeFormDialog from '@/components/dialogs/EmployeeFormDialog'
 import EmployeeTable from '@/components/Employees/EmployeeTable'
 
 export default function Employees() {
-    const { profile } = useAuth()
-
     const {
         employees,
+        loading,
+        isAdmin,
         addEmployee,
         updateEmployee,
         deleteEmployee,
@@ -42,25 +41,17 @@ export default function Employees() {
     const [dialogOpen, setDialogOpen] = useState(false)
     const [selected, setSelected] = useState<Employee | null>(null)
 
-    const isAdmin = profile?.is_admin === true
-
     const handleAddClick = () => {
-        if (!isAdmin) return
-
         setSelected(null)
         setDialogOpen(true)
     }
 
     const handleEditClick = (employee: Employee) => {
-        if (!isAdmin) return
-
         setSelected(employee)
         setDialogOpen(true)
     }
 
     const handleSubmit = async (values: EmployeeFormValues) => {
-        if (!isAdmin) return
-
         if (selected) {
             await updateEmployee(selected.id, values)
         } else {
@@ -83,11 +74,7 @@ export default function Employees() {
             >
                 <Box>
                     <HStack gap="2" mb="2">
-                        <Box
-                            w="22px"
-                            h="1px"
-                            bg="#DDAF9F"
-                        />
+                        <Box w="22px" h="1px" bg="#DDAF9F" />
 
                         <Text
                             color="#DDAF9F"
@@ -108,42 +95,36 @@ export default function Employees() {
                         Employees
                     </Heading>
 
-                    <Text
-                        color="#C5B4B0"
-                        fontSize="sm"
-                        mt="2"
-                    >
+                    <Text color="#C5B4B0" fontSize="sm" mt="2">
                         Manage and organize your employee directory.
                     </Text>
                 </Box>
 
-                {isAdmin && (
-                    <Button
-                        size="md"
-                        bg="#713343"
-                        color="#F8EDE5"
-                        border="1px solid"
-                        borderColor="#8A5361"
-                        borderRadius="lg"
-                        px="5"
-                        fontWeight="600"
-                        boxShadow="0 5px 16px rgba(113, 51, 67, 0.25)"
-                        transition="all 0.25s ease"
-                        onClick={handleAddClick}
-                        _hover={{
-                            bg: '#492431',
-                            borderColor: '#DDAF9F',
-                            transform: 'translateY(-2px)',
-                            boxShadow: '0 8px 20px rgba(113, 51, 67, 0.35)',
-                        }}
-                        _active={{
-                            transform: 'scale(0.97)',
-                        }}
-                    >
-                        <LuPlus />
-                        Add Employee
-                    </Button>
-                )}
+                <Button
+                    size="md"
+                    bg="#713343"
+                    color="#F8EDE5"
+                    border="1px solid"
+                    borderColor="#8A5361"
+                    borderRadius="lg"
+                    px="5"
+                    fontWeight="600"
+                    boxShadow="0 5px 16px rgba(113, 51, 67, 0.25)"
+                    transition="all 0.25s ease"
+                    onClick={handleAddClick}
+                    _hover={{
+                        bg: '#492431',
+                        borderColor: '#DDAF9F',
+                        transform: 'translateY(-2px)',
+                        boxShadow: '0 8px 20px rgba(113, 51, 67, 0.35)',
+                    }}
+                    _active={{
+                        transform: 'scale(0.97)',
+                    }}
+                >
+                    <LuPlus />
+                    Add Employee
+                </Button>
             </Flex>
 
             {/* INTRODUCTION BANNER */}
@@ -166,10 +147,7 @@ export default function Employees() {
                 >
                     <Stack gap="2">
                         <HStack gap="2">
-                            <LuUsers
-                                size={15}
-                                color="#DDAF9F"
-                            />
+                            <LuUsers size={15} color="#DDAF9F" />
 
                             <Text
                                 color="#DDAF9F"
@@ -216,10 +194,7 @@ export default function Employees() {
                             transform: 'rotate(0deg) scale(1.08)',
                         }}
                     >
-                        <LuUserRoundPlus
-                            size={34}
-                            color="#DDAF9F"
-                        />
+                        <LuUserRoundPlus size={34} color="#DDAF9F" />
                     </Flex>
                 </Flex>
 
@@ -262,17 +237,11 @@ export default function Employees() {
                     </Flex>
 
                     <Box>
-                        <Heading
-                            fontSize="lg"
-                            color="#F8EDE5"
-                        >
+                        <Heading fontSize="lg" color="#F8EDE5">
                             All Employees
                         </Heading>
 
-                        <Text
-                            color="#C5B4B0"
-                            fontSize="xs"
-                        >
+                        <Text color="#C5B4B0" fontSize="xs">
                             Currently registered in the directory
                         </Text>
                     </Box>
@@ -292,7 +261,7 @@ export default function Employees() {
                         fontSize="xl"
                         fontWeight="700"
                     >
-                      {employees.length}
+                        {employees.length}
                     </Text>
 
                     <Text
@@ -327,35 +296,24 @@ export default function Employees() {
                     borderColor="#594149"
                 >
                     <Box>
-                        <Heading
-                            fontSize="md"
-                            color="#F8EDE5"
-                        >
+                        <Heading fontSize="md" color="#F8EDE5">
                             Employee Records
                         </Heading>
 
-                        <Text
-                            color="#C5B4B0"
-                            fontSize="xs"
-                            mt="1"
-                        >
+                        <Text color="#C5B4B0" fontSize="xs" mt="1">
                             Employee information and management
                         </Text>
                     </Box>
 
-                    <LuArrowUpRight
-                        size={20}
-                        color="#DDAF9F"
-                    />
+                    <LuArrowUpRight size={20} color="#DDAF9F" />
                 </Flex>
 
-                <Box
-                    w="100%"
-                    overflowX="auto"
-                >
+                <Box w="100%" overflowX="auto">
                     <EmployeeTable
                         employees={employees}
-                        canManage={isAdmin}
+                        loading={loading}
+                        canEdit={true}
+                        canDelete={isAdmin}
                         onEdit={handleEditClick}
                         onDelete={deleteEmployee}
                     />
@@ -363,7 +321,7 @@ export default function Employees() {
             </Box>
 
             {/* EMPLOYEE FORM DIALOG */}
-            {isAdmin && dialogOpen && (
+            {dialogOpen && (
                 <EmployeeFormDialog
                     key={selected?.id ?? 'new'}
                     open={dialogOpen}

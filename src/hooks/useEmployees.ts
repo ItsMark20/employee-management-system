@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 
 import { supabase } from '@/lib/supabase'
@@ -46,7 +47,14 @@ const sortByFirstName = (list: Employee[]) =>
     [...list].sort((a, b) => a.f_name.localeCompare(b.f_name))
 
 export function useEmployees() {
-    const { user, loading: authLoading, profileLoading } = useAuth()
+    const {
+        user,
+        profile,
+        loading: authLoading,
+        profileLoading,
+    } = useAuth()
+
+    const isAdmin = profile?.is_admin === true
 
     const [employees, setEmployees] = useState<Employee[]>([])
     const [loading, setLoading] = useState(true)
@@ -76,6 +84,7 @@ export function useEmployees() {
             } catch (error) {
                 if (active) {
                     setEmployees([])
+
                     notifyTransaction(
                         false,
                         'Employees loaded',
@@ -111,13 +120,20 @@ export function useEmployees() {
                 sortByFirstName([...prev, result.employee!])
             )
 
-            notifyTransaction(true, 'Employee added', 'Failed to add employee')
+            notifyTransaction(
+                true,
+                'Employee added',
+                'Failed to add employee'
+            )
         } catch (error) {
             notifyTransaction(
                 false,
                 'Employee added',
-                error instanceof Error ? error.message : 'Failed to add employee'
+                error instanceof Error
+                    ? error.message
+                    : 'Failed to add employee'
             )
+
             throw error
         }
     }
@@ -134,7 +150,9 @@ export function useEmployees() {
             })
 
             if (!result.employee) {
-                throw new Error('Updated employee was not returned by the server.')
+                throw new Error(
+                    'Updated employee was not returned by the server.'
+                )
             }
 
             setEmployees((prev) =>
@@ -154,13 +172,30 @@ export function useEmployees() {
             notifyTransaction(
                 false,
                 'Employee updated',
-                error instanceof Error ? error.message : 'Failed to update employee'
+                error instanceof Error
+                    ? error.message
+                    : 'Failed to update employee'
             )
+
             throw error
         }
     }
 
     const deleteEmployee = async (id: string) => {
+        if (!isAdmin) {
+            const error = new Error(
+                'You do not have permission to delete employees.'
+            )
+
+            notifyTransaction(
+                false,
+                'Employee deleted',
+                error.message
+            )
+
+            throw error
+        }
+
         try {
             await callEmployeeFunction({
                 action: 'delete',
@@ -180,14 +215,19 @@ export function useEmployees() {
             notifyTransaction(
                 false,
                 'Employee deleted',
-                error instanceof Error ? error.message : 'Failed to delete employee'
+                error instanceof Error
+                    ? error.message
+                    : 'Failed to delete employee'
             )
+
+            throw error
         }
     }
 
     return {
         employees,
         loading,
+        isAdmin,
         addEmployee,
         updateEmployee,
         deleteEmployee,
