@@ -207,7 +207,13 @@ For demonstration and testing purposes, two account roles are available:
 - **Administrator Account** – Full access to system management features.
 - **Regular User Account** – Access to standard employee features.
 
-Please contact the project administrator to obtain demo login credentials.
+## Admin Account
+Email:markkenshane@company.com
+Password: markkenshane
+
+## Regular User
+Email: mark@company.com
+Password: mark2005
 
 ---
 ## Tasks — Part 2: Qualitative Risk Assessment Plan
