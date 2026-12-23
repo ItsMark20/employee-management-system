@@ -15,6 +15,30 @@ A role-based **Employee Management System (EMS)** developed using **React, TypeS
 | 5 | Valmoria, Heinz Kenneth |
 
 ---
+## Live Demo
+
+**Live URL:** https://employee-management-system-zdxw.onrender.com/
+
+### Demo Accounts
+
+Use the authorized demonstration accounts provided separately by the project administrator.
+
+Available account roles:
+
+- **Administrator Account** – Full access to employee and system user management.
+- **Regular User Account** – Restricted access to employee-name management.
+
+## Admin Account
+Email: markkenshane@company.com
+
+Password: markkenshane
+
+## Regular User Account
+Email: mark@company.com
+
+Password: mark2005
+
+---
 
 ## Available Paths
 
@@ -293,22 +317,6 @@ This helps protect stored phone information from being directly readable in the 
 
 ---
 
-## Live Demo
-
-**Live URL:** https://employee-management-system-zdxw.onrender.com/
-
-### Demo Accounts
-
-For security, working account passwords are not published in this repository.
-
-Use the authorized demonstration accounts provided separately by the project administrator.
-
-Available account roles:
-
-- **Administrator Account** – Full access to employee and system user management.
-- **Regular User Account** – Restricted access to employee-name management.
-
----
 
 ## Tasks — Part 2: Qualitative Risk Assessment Plan
 
