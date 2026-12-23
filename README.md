@@ -196,7 +196,20 @@ This protects stored phone numbers from being directly readable in the database.
 - Database access restrictions through RLS.
 
 ---
+## Live Demo
 
+**Live URL:** https://employee-management-system-zdxw.onrender.com/
+
+### Demo Accounts
+
+For demonstration and testing purposes, two account roles are available:
+
+- **Administrator Account** – Full access to system management features.
+- **Regular User Account** – Access to standard employee features.
+
+Please contact the project administrator to obtain demo login credentials.
+
+---
 ## Tasks — Part 2: Qualitative Risk Assessment Plan
 
 The complete risk assessment is documented in **[RISK_ASSESSMENT.md](RISK_ASSESSMENT.md)**.
