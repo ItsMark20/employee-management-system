@@ -209,10 +209,12 @@ For demonstration and testing purposes, two account roles are available:
 
 ## Admin Account
 Email:markkenshane@company.com
+
 Password: markkenshane
 
 ## Regular User
 Email: mark@company.com
+
 Password: mark2005
 
 ---
