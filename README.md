@@ -58,6 +58,7 @@ npm run build
 1. Create a project at [Supabase](https://supabase.com/).
 2. Open **Project Settings → API**.
 3. Copy the following credentials:
+
    - **Project URL** — used for `VITE_SUPABASE_URL`.
    - **Anon / Publishable Key** — used for `VITE_SUPABASE_ANON_KEY`.
 
@@ -93,8 +94,9 @@ Stores employee information.
 | `m_name` | Employee middle name |
 | `l_name` | Employee last name |
 | `ext_name` | Name extension, if applicable |
-| `email` | Employee email address |
-| `phone` | Employee phone number, stored in encrypted form |
+| `email` | Employee email address; nullable |
+| `phone` | Phone storage value |
+| `phone_encrypted` | Encrypted phone information |
 | `created_at` | Date and time the record was created |
 
 ### `ems-users` Table
@@ -109,6 +111,21 @@ Stores application user profiles and their access roles.
 | `is_admin` | Determines whether the user has administrator privileges |
 | `created_at` | Date and time the profile was created |
 
+### `ems_employee_directory` View
+
+Provides a restricted employee directory for Regular Users.
+
+The view exposes permitted employee information:
+
+- Employee ID
+- First name
+- Middle name
+- Last name
+- Extension name
+- Creation date
+
+Email and phone information are excluded from the directory view.
+
 ### Row Level Security (RLS)
 
 Row Level Security is enabled on the database tables to restrict access based on the authenticated user's role.
@@ -117,7 +134,7 @@ The implemented database security includes:
 
 - Administrators are authorized to manage employee records.
 - Only administrators are authorized to manage system user profiles and roles.
-- Regular users cannot grant themselves administrator privileges.
+- Regular Users cannot grant themselves administrator privileges.
 - Users can access their own account profile, while administrators can access user profiles for management.
 - Database policies provide an additional security layer beyond frontend route restrictions.
 
@@ -125,7 +142,57 @@ The database policies must be configured in Supabase before using the applicatio
 
 ---
 
-## 5. Supabase Edge Functions Configuration
+## 5. Role-Based Access Control
+
+The EMS supports two primary roles: **Administrator** and **Regular User**.
+
+Each role has different permissions to protect employee information and prevent unauthorized operations.
+
+### Administrator Permissions
+
+Administrators have full employee-management privileges.
+
+- View all employee information.
+- View employee email addresses and phone numbers.
+- Add employee records.
+- Edit all employee information.
+- Delete employee records.
+- Manage system user accounts.
+- Update user roles.
+- Access administrator-only pages and operations.
+
+### Regular User Permissions
+
+Regular Users have restricted employee-management privileges.
+
+- View employee names.
+- Add employee records using name information only.
+- Edit employee names.
+- Cannot view employee email addresses.
+- Cannot view employee phone numbers.
+- Cannot edit email and phone information.
+- Cannot delete employee records.
+- Cannot access administrator-only user-management features.
+
+### Employee Permission Matrix
+
+| Feature | Administrator | Regular User |
+|---|---|---|
+| View employee names | Allowed | Allowed |
+| View employee email | Allowed | Restricted |
+| View employee phone | Allowed | Restricted |
+| Add employee | Allowed | Allowed (names only) |
+| Edit employee names | Allowed | Allowed |
+| Edit email and phone | Allowed | Restricted |
+| Delete employee | Allowed | Not allowed |
+| Manage system users | Allowed | Not allowed |
+| Update user roles | Allowed | Not allowed |
+
+**Security Note:** These restrictions are enforced through the Supabase Edge Function and supported by frontend role-based interface controls. Frontend restrictions alone are not considered sufficient authorization.
+
+---
+
+## 6. Supabase Edge Functions Configuration
 
 The application uses Supabase Edge Functions for sensitive operations that should not be performed using privileged credentials in the browser.
 
@@ -139,8 +206,9 @@ Configure the required secrets in the Supabase project:
 | `SUPABASE_ANON_KEY` | Supabase public API key used by the function |
 | `SUPABASE_SERVICE_ROLE_KEY` | Privileged server-side database operations |
 | `APP_URL` | Application URL used when generating account setup links |
+| `PHONE_ENCRYPTION_KEY` | Secret key used for phone number encryption |
 
-> Keep the service role key private. Never add it to the frontend `.env` file or expose it in client-side code.
+> Keep all privileged keys and encryption secrets private. Never add them to the frontend `.env` file or expose them in client-side code.
 
 ### Deploy the User Management Function
 
@@ -156,9 +224,30 @@ The function supports the following operations:
 - Generating account setup invitation links.
 - Updating user access roles.
 - Verifying that the requesting user is authenticated.
-- Checking that the requesting user has administrator privileges.
+- Checking administrator privileges.
 - Preventing administrators from changing their own role through the role update operation.
 - Preventing the removal of the last administrator.
+
+### Deploy the Employee Management Function
+
+The `employee-management` Edge Function handles employee record operations and role-based authorization.
+
+```bash
+npx supabase functions deploy employee-management
+```
+
+The function supports:
+
+- Listing employee records according to the authenticated user's role.
+- Allowing Administrators to access complete employee information.
+- Restricting Regular Users to permitted employee-name information.
+- Allowing Regular Users to add employee records using names only.
+- Allowing Regular Users to update employee names only.
+- Restricting employee deletion to Administrators.
+- Verifying authentication and authorization on the server side.
+- Handling phone number encryption and decryption.
+
+Because the Edge Function uses privileged database access, it must independently verify the authenticated user and their permissions before performing restricted operations.
 
 ### Phone Number Encryption
 
@@ -166,7 +255,7 @@ The application uses **AES-GCM encryption through Supabase Edge Functions** to p
 
 The encryption and decryption operations are handled outside the frontend application. The encryption key is kept server-side rather than being included in the browser bundle.
 
-This protects stored phone numbers from being directly readable in the database.
+This helps protect stored phone information from being directly readable in the database.
 
 ---
 
@@ -175,18 +264,24 @@ This protects stored phone numbers from being directly readable in the database.
 | Task | How it is done | Main Files / Components |
 |---|---|---|
 | **1. Setup Authentication** | Supabase Authentication is used for user login and session management. Protected application pages require an authenticated session. | Supabase client and authentication-related components |
-| **2. Role-Based Access** | The system distinguishes between Administrator and Employee roles. Administrator-only pages and operations are protected by application checks and database policies. | `src/pages/Users.tsx`, `src/hooks/useUsers.ts`, database RLS policies |
-| **3. Encrypt `phone` Field** | AES-GCM encryption and decryption are handled through Supabase Edge Functions instead of exposing encryption keys in frontend code. | Supabase phone-encryption Edge Function |
-| **4. Employee Form Input Validation** | Employee form inputs are checked before submission, including required information and email and phone formats. | Employee form components and validation logic |
-| **5. System User Management** | Administrators can create system users and generate account setup links. | `src/hooks/useUsers.ts`, `supabase/functions/user-management/index.ts` |
-| **6. Edit User Role** | Administrators can update a system user's role through the Edit Role dialog. The Edge Function validates the administrator's permission before applying the change. | `src/components/dialogs/EditUserRoleDialog.tsx`, `src/components/Users/UserTable.tsx`, `src/pages/Users.tsx` |
-| **7. Database Security** | RLS policies restrict database operations according to the authenticated user's permissions. | Supabase PostgreSQL policies |
+| **2. Role-Based Access** | The system distinguishes between Administrator and Regular User roles. | Authentication context, employee pages, database RLS policies |
+| **3. Employee Permission Management** | Administrators have full employee permissions, while Regular Users can manage employee names only. | `src/hooks/useEmployees.ts`, `src/pages/Protected/Employees.tsx` |
+| **4. Employee Data Privacy** | Regular Users cannot view or modify employee email and phone information. | `EmployeeTable.tsx`, `EmployeeFormDialog.tsx`, employee-management Edge Function |
+| **5. Encrypt Phone Field** | AES-GCM encryption and decryption are handled through Supabase Edge Functions. | `supabase/functions/employee-management/index.ts` |
+| **6. Employee Form Input Validation** | Employee form inputs are checked before submission, including required information and email and phone formats. | Employee form components and validation logic |
+| **7. System User Management** | Administrators can create system users and generate account setup links. | `src/hooks/useUsers.ts`, `supabase/functions/user-management/index.ts` |
+| **8. Edit User Role** | Administrators can update a system user's role through the Edit Role dialog. | `EditUserRoleDialog.tsx`, `UserTable.tsx`, `Users.tsx` |
+| **9. Database Security** | RLS policies restrict direct database operations according to authenticated user permissions. | Supabase PostgreSQL policies |
+| **10. Server-Side Authorization** | Edge Functions verify authenticated users and enforce role-based permissions before privileged operations. | Supabase Edge Functions |
 
 ### Main Application Features
 
 - Employee record management.
 - Employee information forms.
-- Administrator and Employee account roles.
+- Administrator and Regular User roles.
+- Role-based employee permissions.
+- Restricted access to employee email and phone information.
+- Administrator-only employee deletion.
 - System Users page for administrators.
 - Add User functionality.
 - Edit User Role functionality.
@@ -194,30 +289,27 @@ This protects stored phone numbers from being directly readable in the database.
 - Supabase authentication and session handling.
 - Server-side phone number encryption and decryption.
 - Database access restrictions through RLS.
+- Server-side authorization through Supabase Edge Functions.
 
 ---
+
 ## Live Demo
 
 **Live URL:** https://employee-management-system-zdxw.onrender.com/
 
 ### Demo Accounts
 
-For demonstration and testing purposes, two account roles are available:
+For security, working account passwords are not published in this repository.
 
-- **Administrator Account** – Full access to system management features.
-- **Regular User Account** – Access to standard employee features.
+Use the authorized demonstration accounts provided separately by the project administrator.
 
-## Admin Account
-Email:markkenshane@company.com
+Available account roles:
 
-Password: markkenshane
-
-## Regular User
-Email: mark@company.com
-
-Password: mark2005
+- **Administrator Account** – Full access to employee and system user management.
+- **Regular User Account** – Restricted access to employee-name management.
 
 ---
+
 ## Tasks — Part 2: Qualitative Risk Assessment Plan
 
 The complete risk assessment is documented in **[RISK_ASSESSMENT.md](RISK_ASSESSMENT.md)**.
@@ -232,7 +324,7 @@ It covers:
 - Residual risks and mitigation strategies.
 - Justification of risk ratings and recommended actions.
 
-**No custom columns were added to `ems-employees`.**
+**No custom columns were added to the original employee table for the role-based permission implementation.**
 
 ### Risk Rating and Action Thresholds
 
@@ -249,7 +341,7 @@ It covers:
 |---|---:|---:|---:|---|
 | R01 — Unauthorized access to employee information | 3 | 5 | 15 | High — Strengthen access restrictions |
 | R02 — Compromised administrator account | 3 | 5 | 15 | High — Protect administrator accounts |
-| R03 — Incorrect database RLS policies | 3 | 5 | 15 | High — Review and test database policies |
+| R03 — Incorrect database RLS policies and directory permissions | 3 | 5 | 15 | High — Review and test database policies |
 | R04 — Exposure of server-side secrets | 2 | 5 | 10 | High — Secure environment secrets |
 | R05 — Misuse of privileged Edge Functions | 3 | 5 | 15 | High — Validate authorization server-side |
 | R06 — Misuse of account setup links | 3 | 4 | 12 | High — Review invitation expiration and access |
@@ -260,7 +352,7 @@ It covers:
 | R11 — Phone encryption or decryption failure | 2 | 4 | 8 | Medium — Verify encryption operations |
 | R12 — Application hosting downtime | 3 | 3 | 9 | Medium — Monitor deployment availability |
 
-The scores represent the identified risks and should be reviewed as the system's security controls and deployment environment change. See `RISK_ASSESSMENT.md` for the detailed explanations and mitigation plan.
+The scores represent identified risks and should be reviewed as the system's security controls and deployment environment change. See `RISK_ASSESSMENT.md` for the detailed explanations and mitigation plan.
 
 ---
 
@@ -271,13 +363,18 @@ The following checks reflect the progress confirmed during development. Items no
 | Check | Result |
 |---|---|
 | `npm run build` | Passed |
-| Administrator dashboard | Manually tested |
 | Supabase connection | Configured |
 | Employee data encryption | Encryption implementation and database records checked |
 | User Management Edge Function | Deployed; runtime verification should be confirmed |
+| Employee Management Edge Function | Deployed |
+| Role-based frontend implementation | Implemented |
+| Administrator employee permissions | Requires final production verification |
+| Regular User employee permissions | Requires final production verification |
+| Regular User email and phone restrictions | Requires final production verification |
+| Regular User deletion restriction | Requires final production verification |
 | Edit User Role | Implemented; final successful runtime test should be confirmed |
 | Employee phone validation edge cases | Additional verification required |
-| Production deployment | Not yet confirmed |
+| Production deployment | Existing live deployment; latest frontend changes require deployment verification |
 
 ### Security and Functionality Checks
 
@@ -288,7 +385,8 @@ The development process included:
 - Verifying phone encryption implementation.
 - Protecting privileged operations through Supabase Edge Functions.
 - Checking administrator authorization before user management operations.
-- Preventing an administrator from removing their own administrator role through the role update operation.
+- Restricting Regular User employee operations to name information.
+- Restricting employee deletion to Administrators.
 - Building the application to check for compilation errors.
 
 **Note:** A successful production build does not automatically confirm that every application feature, database policy, or Edge Function works correctly at runtime. Complete the remaining manual checks before considering the system fully verified.
@@ -355,7 +453,7 @@ git remote add origin https://github.com/<your-username>/<your-repository>.git
 
 ```bash
 git add .
-git commit -m "Complete Employee Management System"
+git commit -m "Update Employee Management System documentation"
 git push -u origin main
 ```
 
